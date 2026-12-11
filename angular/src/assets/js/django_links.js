@@ -1,7 +1,8 @@
 /*
  * django_links.js — Django (DRF browsable API) page augmenter.
- * Opt-in via Tools toggles (read from storage on load):
+ * Opt-in via Settings toggles (read from storage on load):
  *   id_links  — turn known Mist IDs into API hyperlinks
+ *   copy_id   — add copy buttons next to recognized UUIDs
  *   ts_human  — annotate epoch timestamps with a human-readable date
  *   copy_json — inject a "Copy JSON" button for the raw response
  * Non-destructive node-level augmentation (no innerHTML rewrite); raw JSON
@@ -251,30 +252,73 @@ function parseResponse(preEl) {
     return null;
 }
 
-// Wrap string tokens whose decoded value is in the id map. Keys are excluded
+// Enhance string tokens whose decoded value is in the id map. Keys are excluded
 // naturally — field names aren't in the map — so no key/value class split needed.
-function applyIdLinks(preEl, idMap) {
+function applyIdEnhancements(preEl, idMap, opts) {
     var doc = preEl.ownerDocument;
     var spans = preEl.querySelectorAll("span." + TOK.str);
     for (var i = 0; i < spans.length; i++) {
         var span = spans[i];
-        if (span.dataset.mistLinked) continue;        // idempotent
-        if (span.closest("a")) continue;              // already linked
+        var link = opts.id_links && !span.dataset.mistLinked;
+        var copy = opts.copy_id && !span.dataset.mistCopyId;
+        if ((!link && !copy) || span.closest("a")) continue;
         var decoded;
         try { decoded = JSON.parse(span.textContent); } catch (e) { continue; }
         if (typeof decoded !== "string") continue;
         if (!Object.prototype.hasOwnProperty.call(idMap, decoded)) continue;
-        var a = doc.createElement("a");
-        a.href = idMap[decoded];
-        a.textContent = decoded;                      // textContent only — no innerHTML
-        a.style.textDecoration = "underline";
-        a.style.color = "#D14";
-        span.textContent = "";
-        span.appendChild(doc.createTextNode('"'));
-        span.appendChild(a);
-        span.appendChild(doc.createTextNode('"'));
-        span.dataset.mistLinked = "1";
+        if (link) {
+            var a = doc.createElement("a");
+            a.href = idMap[decoded];
+            a.textContent = decoded;                  // textContent only — no innerHTML
+            a.style.textDecoration = "underline";
+            a.style.color = "#D14";
+            span.textContent = "";
+            span.appendChild(doc.createTextNode('"'));
+            span.appendChild(a);
+            span.appendChild(doc.createTextNode('"'));
+            span.dataset.mistLinked = "1";
+        }
+        if (copy && UUID_RE.test(decoded)) {
+            _injectCopyStyle(doc);
+            span.insertAdjacentElement("afterend", _copyIdButton(doc, decoded));
+            span.dataset.mistCopyId = "1";
+        }
     }
+}
+
+var UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function _copyIdButton(doc, value) {
+    var btn = doc.createElement("button");
+    btn.className = "mist-copy-id";
+    btn.type = "button";
+    btn.title = "Copy ID";
+    btn.setAttribute("aria-label", "Copy " + value);
+    btn.appendChild(_copyIcon(doc));
+    btn.appendChild(_checkIcon(doc));
+    var resetTimer = null;
+    function flash(stateClass) {
+        btn.classList.remove("is-copied", "is-error");
+        btn.classList.add(stateClass);
+        btn.title = stateClass === "is-copied" ? "Copied" : "Copy failed";
+        if (resetTimer) { clearTimeout(resetTimer); }
+        resetTimer = setTimeout(function () {
+            btn.classList.remove("is-copied", "is-error");
+            btn.title = "Copy ID";
+        }, 1400);
+    }
+    btn.addEventListener("click", function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (typeof navigator !== "undefined" && navigator.clipboard) {
+            navigator.clipboard.writeText(value).then(
+                function () { flash("is-copied"); },
+                function () { flash("is-error"); });
+        } else {
+            flash("is-error");
+        }
+    });
+    return btn;
 }
 
 var TS_KEY_OK = /(_time|_at)$|^expire|^(last_seen|last_used|last_flapped|timestamp|start|end)$/;
@@ -382,6 +426,18 @@ function _svgIcon(doc, cls, strokeWidth, children) {
     return svg;
 }
 
+function _copyIcon(doc) {
+    return _svgIcon(doc, "mist-ico mist-ico-copy", "2", [
+        { tag: "rect", attrs: { x: "9", y: "9", width: "13", height: "13", rx: "2" } },
+        { tag: "path", attrs: { d: "M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" } }
+    ]);
+}
+function _checkIcon(doc) {
+    return _svgIcon(doc, "mist-ico mist-ico-check", "2.6", [
+        { tag: "polyline", attrs: { points: "20 6 9 17 4 12" } }
+    ]);
+}
+
 function _injectCopyStyle(doc) {
     if (doc.getElementById(COPY_STYLE_ID)) return;
     var style = doc.createElement("style");
@@ -403,7 +459,21 @@ function _injectCopyStyle(doc) {
         ".mist-copy-json.is-copied .mist-ico-copy{display:none;}" +
         ".mist-copy-json.is-copied .mist-ico-check{display:inline;}" +
         ".mist-copy-json.is-error{color:#d23f3f;border-color:#f0a3a3;background:#fdf3f3;}" +
-        "@media (prefers-reduced-motion:reduce){.mist-copy-json{transition:none;}}";
+        "@media (prefers-reduced-motion:reduce){.mist-copy-json{transition:none;}}" +
+        ".mist-copy-id{display:inline-flex;align-items:center;justify-content:center;" +
+        "vertical-align:middle;margin:0 2px 0 4px;padding:2px;width:18px;height:18px;" +
+        "border-radius:4px;cursor:pointer;user-select:none;color:#8a99a8;" +
+        "background:transparent;border:1px solid transparent;" +
+        "transition:color .15s ease,border-color .15s ease,background .15s ease;}" +
+        ".mist-copy-id:hover{color:#2b8fdb;border-color:#63b4ee;background:#f4faff;}" +
+        ".mist-copy-id:focus-visible{outline:2px solid rgba(99,180,238,.55);outline-offset:1px;}" +
+        ".mist-copy-id .mist-ico{width:12px;height:12px;flex:none;}" +
+        ".mist-copy-id .mist-ico-check{display:none;}" +
+        ".mist-copy-id.is-copied{color:#15a849;border-color:#41d27f;background:#f1fcf5;}" +
+        ".mist-copy-id.is-copied .mist-ico-copy{display:none;}" +
+        ".mist-copy-id.is-copied .mist-ico-check{display:inline;}" +
+        ".mist-copy-id.is-error{color:#d23f3f;border-color:#f0a3a3;background:#fdf3f3;}" +
+        "@media (prefers-reduced-motion:reduce){.mist-copy-id{transition:none;}}";
     (doc.head || doc.documentElement).appendChild(style);
 }
 
@@ -420,13 +490,8 @@ function setupCopyButton(preEl, rawJson, container) {
     btn.className = "mist-copy-json";
     btn.type = "button";
     btn.setAttribute("aria-label", "Copy JSON response");
-    btn.appendChild(_svgIcon(doc, "mist-ico mist-ico-copy", "2", [
-        { tag: "rect", attrs: { x: "9", y: "9", width: "13", height: "13", rx: "2" } },
-        { tag: "path", attrs: { d: "M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" } }
-    ]));
-    btn.appendChild(_svgIcon(doc, "mist-ico mist-ico-check", "2.6", [
-        { tag: "polyline", attrs: { points: "20 6 9 17 4 12" } }
-    ]));
+    btn.appendChild(_copyIcon(doc));
+    btn.appendChild(_checkIcon(doc));
     var label = doc.createElement("span");
     label.className = "mist-copy-label";
     label.textContent = "Copy JSON";
@@ -470,7 +535,7 @@ function runAugment(opts) {
     // (span.str / span.lit). On Safari this often happens AFTER our content script
     // runs, and on a fresh page load the block itself may not be in the DOM yet.
     // So we retry the whole attempt as the page mutates until everything we need
-    // exists. setupCopyButton / applyIdLinks / applyTimestamps are idempotent, so
+    // exists. setupCopyButton / applyIdEnhancements / applyTimestamps are idempotent, so
     // repeats (and recomputing buildIdMap) are safe.
     function attempt() {
         var info = document.querySelector(".response-info");
@@ -483,11 +548,11 @@ function runAugment(opts) {
             try { setupCopyButton(pre, parsed.raw, info); }
             catch (e) { console.warn("django_links: copy button failed", e); }
         }
-        if (!opts.id_links && !opts.ts_human) return true;   // copy-only: done
+        if (!opts.id_links && !opts.copy_id && !opts.ts_human) return true;   // Copy JSON only: done
 
-        if (opts.id_links) {
-            try { applyIdLinks(pre, buildIdMap(parsed.data)); }
-            catch (e) { console.warn("django_links: id-link augmentation failed", e); }
+        if (opts.id_links || opts.copy_id) {
+            try { applyIdEnhancements(pre, buildIdMap(parsed.data), opts); }
+            catch (e) { console.warn("django_links: ID augmentation failed", e); }
         }
         if (opts.ts_human) {
             try { applyTimestamps(pre); }
@@ -519,16 +584,17 @@ function runAugment(opts) {
 }
 
 if (typeof browser !== "undefined" && browser.storage && browser.storage.local) {
-    browser.storage.local.get(["id_links", "ts_human", "copy_json"]).then(function (res) {
+    browser.storage.local.get(["id_links", "copy_id", "ts_human", "copy_json"]).then(function (res) {
         var opts = {
             id_links: !!res && res.id_links === "true",
+            copy_id: !!res && res.copy_id === "true",
             ts_human: !!res && res.ts_human === "true",
             copy_json: !!res && res.copy_json === "true",
         };
-        if (opts.id_links || opts.ts_human || opts.copy_json) runAugment(opts);
+        if (opts.id_links || opts.copy_id || opts.ts_human || opts.copy_json) runAugment(opts);
     }, function (err) { console.log(err); });
 }
 
 if (typeof module !== "undefined" && module.exports) {
-    module.exports = { TOK, parseResponse, buildIdMap, applyIdLinks, applyTimestamps, isTimestampKey, isEpoch, fmtLocal, precedingKey, setupCopyButton, runAugment };
+    module.exports = { TOK, parseResponse, buildIdMap, applyIdEnhancements, applyTimestamps, isTimestampKey, isEpoch, fmtLocal, precedingKey, setupCopyButton, runAugment };
 }

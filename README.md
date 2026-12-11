@@ -120,6 +120,7 @@ Configure the extension and enable opt-in enhancements for the Mist dashboard an
   - **Dark mode for the Mist dashboard** *(Experimental)* — applies an extension-provided dark theme to the Mist manage pages (`manage.*`). It is carefully scoped to preserve Mist's status and brand colours (greens, reds, blues, Marvis purple) and toggles instantly, with no page reload.
 - **API Page Enhancements** *(Mist API / Django pages)*
   - **ID Links generation** *(Experimental)* — turns known Mist IDs (`org_id`, `site_id`, object IDs) into clickable links.
+  - **Copy ID** — adds a button next to each recognized UUID, even when ID Links is off. Reload the API page after changing this setting.
   - **Human-readable timestamps** — shows a local-time date with its UTC offset (and a `DST` marker where applicable) next to epoch timestamps.
   - **Copy JSON** — adds a button to copy the raw JSON response.
 
@@ -164,8 +165,8 @@ This extension is not yet available on the [Chrome Web Store](https://chrome.goo
 
 ## Build Instructions
 
-This extension was developed on macOS 12.6.1 using:
-- Node.js >= 19.0.1
+Building the extension requires:
+- Node.js 22.22.3 or later in 22.x, 24.15.0 or later in 24.x, or 26.0.0 or later
 - npm >= 8.19.2
 - Python >= 3.8.5
 
@@ -174,6 +175,10 @@ From the root folder, install dependencies:
 ```bash
 make init
 ```
+
+Update the Angular framework and compiler packages together: they require exact
+matching versions. Regenerate the npm lockfile normally rather than bypassing
+peer dependency checks.
 
 ### Run/Debug
 From the root folder:

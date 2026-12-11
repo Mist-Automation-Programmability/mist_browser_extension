@@ -16,6 +16,7 @@ export class SettingsComponent implements OnInit {
   view: string = "";
   theme: ThemePref = 'system';
   id_links: boolean = false;
+  copy_id: boolean = false;
   ts_human: boolean = false;
   copy_json: boolean = false;
   dark_manage: boolean = false;
@@ -31,6 +32,10 @@ export class SettingsComponent implements OnInit {
     this.theme = this._theme.get();
     this._browser.getStorage("id_links", (result) => {
       this.id_links = !!result && result.id_links == "true";
+      this._cd.detectChanges();
+    })
+    this._browser.getStorage("copy_id", (result) => {
+      this.copy_id = !!result && result.copy_id === "true";
       this._cd.detectChanges();
     })
     this._browser.getStorage("ts_human", (result) => {
@@ -60,6 +65,11 @@ export class SettingsComponent implements OnInit {
     } else {
       this._browser.setStorage("id_links", "false");
     }
+  }
+
+  onToggleCopyId(): void {
+    this.copy_id = !this.copy_id;
+    this._browser.setStorage("copy_id", this.copy_id ? "true" : "false");
   }
 
   onToggleTimestamps(): void {

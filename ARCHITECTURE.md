@@ -16,7 +16,7 @@ The extension provides:
 - discovery of active Mist browser sessions;
 - user and organization API-token management;
 - API-token identity and usage inspection; and
-- optional page enhancements such as dark mode, ID links, readable timestamps, and Copy JSON.
+- optional page enhancements such as dark mode, ID links, readable timestamps, and buttons to copy IDs or raw JSON.
 
 The extension does not replace Mist authentication or authorization. Every operation remains subject to the permissions of the signed-in Mist user or the API token supplied by the user.
 

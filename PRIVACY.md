@@ -50,8 +50,8 @@ Supported Mist/Juniper domains: `*.mist.com`, `*.mistsys.com`,
 ### Local settings storage
 The Extension stores a small amount of data in your browser's local extension
 storage:
-- your feature preferences (e.g. ID-link generation, timestamp conversion, the
-  Copy-JSON button), and
+- your feature preferences (e.g. ID-link generation, timestamp conversion, and
+  whether to show Copy ID and Copy JSON buttons), and
 - a temporary record of an API action you asked it to perform.
 
 This data stays in your browser, is used only to make the Extension work as you
