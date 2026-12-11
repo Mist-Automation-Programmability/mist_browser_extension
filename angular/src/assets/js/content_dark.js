@@ -33,7 +33,7 @@
 
     // Dashboard hosts only (mirrors MIST_MANAGE_HOSTS; manifest matches already
     // restrict the domains, this restricts the host role).
-    if (!/^(manage|manage-staging|integration|dc|jsi)\./i.test(window.location.hostname)) {
+    if (!/^(manage|manage-staging|integration|dc|jsi|preview)\./i.test(window.location.hostname)) {
         return;
     }
 

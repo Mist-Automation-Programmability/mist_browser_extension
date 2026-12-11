@@ -536,6 +536,15 @@ html[data-mist-dark] select {
   border-color: var(--md-border) !important;
   box-shadow: none !important;
 }
+/* Chakra checkboxes with a custom icon: Chakra's own CheckboxIcon renders only
+ * while checked, but Mist passes a uikit checkmark svg as `icon`, which Chakra
+ * renders in EVERY state. Unticked, it is white on a transparent control, which
+ * is invisible on a white panel but reads as ticked on a dark one (Spectrum
+ * Capture "Select Access Points" rows). Chakra marks the ticked and partial
+ * states with data-checked / data-indeterminate on the control. */
+html[data-mist-dark] .chakra-checkbox__control:not([data-checked]):not([data-indeterminate]) > svg {
+  visibility: hidden !important;
+}
 
 /* ============== buttons / tabs / toggles / pickers =========== */
 /* Selection states: Mist marks selected tabs/toggles with .selected / .active /
