@@ -66,14 +66,15 @@
     <div class="mist-setting">
       <div class="mist-setting-main">
         <div class="mist-setting-top">
-          <div class="mist-setting-label">Convert timestamps to human-readable</div>
+          <div class="mist-setting-label">Show "Copy ID" buttons</div>
         </div>
         <div class="mist-setting-desc">
-          Shows a local-time date with its UTC offset next to epoch timestamps
-          on Mist API pages. Applies after the page is reloaded.
+          Adds a copy button next to recognized UUIDs on Mist API pages, even when ID links are off.
+          Applies after the page is reloaded.
         </div>
       </div>
-      <button class="mist-switch" [class.on]="ts_human" (click)="onToggleTimestamps()" aria-label="Toggle timestamp conversion"></button>
+      <button type="button" role="switch" class="mist-switch" [class.on]="copy_id" [attr.aria-checked]="copy_id"
+        (click)="onToggleCopyId()" aria-label="Show Copy ID buttons"></button>
     </div>
     <div class="mist-setting">
       <div class="mist-setting-main">
@@ -86,6 +87,18 @@
         </div>
       </div>
       <button class="mist-switch" [class.on]="copy_json" (click)="onToggleCopyJson()" aria-label="Toggle Copy JSON button"></button>
+    </div>
+    <div class="mist-setting">
+      <div class="mist-setting-main">
+        <div class="mist-setting-top">
+          <div class="mist-setting-label">Convert timestamps to human-readable</div>
+        </div>
+        <div class="mist-setting-desc">
+          Shows a local-time date with its UTC offset next to epoch timestamps
+          on Mist API pages. Applies after the page is reloaded.
+        </div>
+      </div>
+      <button class="mist-switch" [class.on]="ts_human" (click)="onToggleTimestamps()" aria-label="Toggle timestamp conversion"></button>
     </div>
   </div>
 
