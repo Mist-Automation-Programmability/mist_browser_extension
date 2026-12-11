@@ -155,7 +155,6 @@ export class ApiManageComponent implements OnInit {
     const sle_re = /^dashboard\/(?<detail>serviceLevels|wiredserviceLevels|wanServiceLevels|juniperGateway|applicationServiceLevels)(\/(?<scope>org|site|device|client|juniperSwitch|juniperGateway))?(\/(?<scope_id>[a-f0-9-]*))?(\/(?<period>[0-9a-z-]*))?(\/(?<start>[0-9]*))?(\/(?<stop>[0-9]*))?\/(?<site_id>[a-f0-9-]*)\??(?<query_params>.*)?$/is;
     const insights_re = /^dashboard\/(?<detail>insights|insights-full-stack)\/((?<obj>[a-z]+)\/)?((?<obj_id>[a-z0-9-]+)\/)?((?<period>[a-z0-9]+)\/)?((?<start>[0-9]*)\/)?((?<stop>[0-9]*)\/)?(?<site_id>[0-9a-f-]{36})?\??(?<query_params>.*)?$/is;
     const alarm_re = /^alerts\/?(?<site_id>[0-9a-z-]*)\??(?<query_params>.*)?$/is;
-    const events_re = /^marvis\/?(?<site_id>[0-9a-z-]*)\??(?<query_params>.*)?$/is;
     const marvis_re = /^virtualAssistant\/action\??(?<query_params>.*)?$/is;
     const floorplans_re = /^(cliLocation|liveView)\/(?<detail>view|config|validationPath|wayfinding|stack)?\/?(?<uuid>[0-9a-f-]{36})\/?(floorplan|beaconsAndZones)?\/?(?<site_id>[0-9a-f-]{36})?\??(?<query_params>.*)?$/is;
     const site_evpn_re = /^evpn\/site\/?([0-9]\/)?(?<site_id>[0-9a-z_-]*)?(\/(?<topology_id>[0-9a-f-]{36}))?\??(?<query_params>.*)?$/is;
@@ -189,7 +188,7 @@ export class ApiManageComponent implements OnInit {
     const org_inventory = /^apinventory\/?(?<detail>aps|switches|wan_edges|mist_edges)?\/?(?<site_id>[0-9a-z_-]*)\??(?<query_params>.*)?$/is;
     const org_identityProviders = /^nacIdentityProviders(\/oauth\/(?<provider>[a-z]+)\/(?<obj_id>[0-9a-z_-]+))?\??(?<query_params>.*)?$/is;
     const org_upgrade = /^upgrade\/?(?<device_type>ap|switch|gateway|mxedge)?\??(?<query_params>.*)?$/is;
-    const org_common_re = /^(?<obj>[a-zA-Z]+)\/?((?<detail>detail|site|admin|edgedetail|clusterdetail|new|view|template|rfTemplate|provider|nacportals|pskportals|flowtelemetry)\/)?([0-9]\/)?(?<obj_id>[0-9a-z_-]*)(\/(?<site_id>[0-9a-f-]{36}))?\??(?<query_params>[0-9a-z_=&-]*)?$/is;
+    const org_common_re = /^(?<obj>[a-zA-Z]+)\/?((?<detail>detail|site|admin|edgedetail|clusterdetail|new|view|template|rfTemplate|provider|nacportals|pskportals|flowtelemetry|securityzones|zonepolicy)\/)?([0-9]\/)?(?<obj_id>[0-9a-z_-]*)(\/(?<site_id>[0-9a-f-]{36}))?\??(?<query_params>[0-9a-z_=&-]*)?$/is;
     const org_common_objs = new Set([
       "orgtags",
       "misttunnels",
@@ -224,7 +223,9 @@ export class ApiManageComponent implements OnInit {
       "nacendpoints",
       "sitetemplates",
       "gatewaytopologywizard",
-      "flowtelemetry"
+      "flowtelemetry",
+      "securityzones",
+      "zonepolicy"
     ]);
 
     this.dispatchRoute(parsed, [
@@ -236,7 +237,6 @@ export class ApiManageComponent implements OnInit {
       { re: sle_re, handler: this.sleUrl.bind(this) },
       { re: insights_re, handler: this.insightsUrl.bind(this) },
       { re: alarm_re, handler: this.alarmUrl.bind(this) },
-      { re: events_re, handler: this.eventsUrl.bind(this) },
       { re: marvis_re, handler: this.marvisUrl.bind(this) },
       { re: floorplans_re, handler: this.floorplansUrl.bind(this) },
       { re: site_evpn_re, handler: this.siteEvpnUrl.bind(this) },
@@ -278,10 +278,8 @@ export class ApiManageComponent implements OnInit {
     } else {
       if (obj_name.endsWith("switch")) {
         this.obj_name = obj_name.replace("switch", "switches");
-      } else if (obj_name.endsWith("policy")) {
-        this.obj_name = obj_name.replace("policy", "policies");
-      } else if (obj_name.endsWith("topology")) {
-        this.obj_name = obj_name.replace("topology", "topologies");
+      } else if (obj_name.endsWith("y")) {
+        this.obj_name = obj_name.replace(/y$/, "ies");
       } else {
         this.obj_name = obj_name + "s";
       }
@@ -1280,6 +1278,16 @@ export class ApiManageComponent implements OnInit {
           this.setName(res?.groups?.obj.substring(0, res?.groups?.obj.length - 1), res?.groups?.detail);
           this.forgeOrgObject(res?.groups?.obj.toLowerCase(), res?.groups?.host, res?.groups?.detail);
           break;
+        case "securityzones":
+          // TODO: fix name when detail/obj_id
+          this.setName("Security Zone", res?.groups?.detail);
+          this.forgeOrgObject(res?.groups?.obj.toLowerCase(), res?.groups?.host, res?.groups?.detail);
+          break;
+        case "zonepolicy":
+          // TODO: fix name when detail/obj_id
+          this.setName("Zone Based Policy", res?.groups?.detail);
+          this.forgeOrgObject(res?.groups?.obj.toLowerCase(), res?.groups?.host, res?.groups?.detail);
+          break;
         case "applicationpolicy":
           this.setName("service policy", res?.groups?.details);
           this.forgeOrgObject("servicepolicies", res?.groups?.host, res?.groups?.detail);
@@ -1551,45 +1559,7 @@ export class ApiManageComponent implements OnInit {
       })
     }
   }
-  ////////////////////////////////////////////////////////////////////////////////////
-  ////////////////////////////////////////////////////////////////////////////////////
-  ////////////////////// EVENTS URL FUNCTION DISPATCHER
-  private eventsUrl(res: RegExpExecArray): void {
-    this.org_id = res?.groups?.org_id;
-    let extra_params: string = "";
-    let extra_params_array: string[] = [];
-
-    if (res?.groups?.query_params) {
-      res?.groups?.query_params.split("&").forEach(param => {
-        let key = param.split("=")[0];
-        let value = param.split("=")[1];
-        switch (key.toLowerCase()) {
-          case "start":
-            extra_params_array.push("start=" + value);
-            break;
-          case "end":
-            extra_params_array.push("end=" + value);
-            break;
-        }
-      })
-    }
-
-    if (extra_params_array) extra_params = "?" + extra_params_array.join("&");
-    if (res?.groups?.site_id) {
-      this.site_id = res?.groups?.site_id;
-    } else {
-      this.site_id = res?.groups?.uuid;
-    }
-
-    if (res?.groups?.start && res?.groups?.stop) {
-      extra_params = "start=" + res?.groups?.start + "&end=" + res?.groups?.stop;
-    }
-
-    this.quick_links.push({
-      url: "https://api." + res?.groups?.host + "/api/v1/sites/" + this.site_id + "/insights/marvis?" + extra_params,
-      name: "Site Events"
-    })
-  }
+  
   ////////////////////////////////////////////////////////////////////////////////////
   ////////////////////////////////////////////////////////////////////////////////////
   ////////////////////// MARVIS URL FUNCTION DISPATCHER
