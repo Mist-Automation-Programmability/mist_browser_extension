@@ -164,8 +164,8 @@ This extension is not yet available on the [Chrome Web Store](https://chrome.goo
 
 ## Build Instructions
 
-This extension was developed on macOS 12.6.1 using:
-- Node.js >= 19.0.1
+Building the extension requires:
+- Node.js 22.22.3 or later in 22.x, 24.15.0 or later in 24.x, or 26.0.0 or later
 - npm >= 8.19.2
 - Python >= 3.8.5
 
@@ -174,6 +174,10 @@ From the root folder, install dependencies:
 ```bash
 make init
 ```
+
+Update the Angular framework and compiler packages together: they require exact
+matching versions. Regenerate the npm lockfile normally rather than bypassing
+peer dependency checks.
 
 ### Run/Debug
 From the root folder:
